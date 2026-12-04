@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if admin %}Admin | {% endif %}NATTON</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script type="module" src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body data-admin="{{ 'yes' if admin else 'no' }}">
+<header class="site-header"><a class="brand" href="/">{% if logo %}<img class="brand-logo" src="{{ url_for('static', filename=logo) }}" alt="NATTON">{% else %}NATTON<span>.</span>{% endif %}</a></header>
+<main id="app" tabindex="-1">
+<noscript>Enable JavaScript to use NATTON.</noscript>
+</main>
+</body>
+</html>
