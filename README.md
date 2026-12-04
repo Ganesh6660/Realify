@@ -1,42 +1,117 @@
-# NATTON - AI Image Recognition Challenge
+# Realify
 
-NATTON runs entirely on one Windows laptop. An internet connection is needed for the initial dependency installation unless the developer brings a wheelhouse. The exhibition itself needs only the laptop and browser.
+**Real or AI?** A web game where players see one image at a time and decide whether it is a real photo or AI-generated. They have 10 seconds per image, and one miss ends the run. The best streaks go on an all-time top-10 leaderboard.
 
-## Developer setup
+Built with Next.js, with Supabase for the leaderboard, and hosted on Vercel.
 
-Install Python 3.13 for the staff account. From this project directory:
+## 1. Add your images
 
-```powershell
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m flask --app app set-password
+Put the pictures in these two folders:
+
+```
+images/ai/     ← AI-generated pictures
+images/real/   ← real photos
 ```
 
-Use the staff Windows account for setup and for running Start-Natton.cmd. NATTON stores its database in %LOCALAPPDATA%\Natton under that account. Keep the project directory and the staff data directory unwritable by the participant Windows account. Set NATTON_DB to an absolute database path before setup or launch to use another data directory. Use a separate database for rehearsals. Place the provided logo at static/natton-logo.png when available, then set NATTON_LOGO=natton-logo.png before starting the server.
+- Accepted formats: JPG, PNG, WebP, AVIF, GIF and TIFF. Any file name is fine.
+- On every `npm run dev` and `npm run build`, the images are:
+  - converted to WebP;
+  - shrunk to at most 1600×1200;
+  - stripped of metadata (EXIF, camera and AI-tool info);
+  - renamed to a random-looking id.
 
-## Opening the station
+  This means players can't work out the answer from the file name, the size or the metadata.
+- Which image is which is checked **on the server only**. The browser never receives the answer.
+- The game needs at least one image in each folder. Until then it shows "New images are coming soon".
 
-1. Launch Start-Natton.cmd as staff. Leave its server window running in the staff session.
-2. Open http://127.0.0.1:8765/admin in the staff browser. Sign in, add at least five active images of each label, and set the countdown if needed. Use school-appropriate images without filenames, visible watermarks, or text that reveal the correct label. Sign out before handing over the station.
-3. Switch to the standard participant Windows account while leaving the staff session running. Open http://127.0.0.1:8765/ in the participant browser and use browser full-screen mode. Mirror the screen with Windows display settings if using a TV.
-4. After a browser closure, reopen the same URL using the same browser profile. The server continues the clock for an image already delivered.
+> Adding or removing images means a new deploy: commit the images and push.
 
-If the server stops, restart Start-Natton.cmd under the same staff account. Active rounds and results are saved in SQLite and overdue rounds are processed at startup. Keep the laptop plugged in and disable sleep during the exhibition.
+## 2. Run it on your computer
 
-## Closing and recovery
+You need Node.js 20.9 or newer.
 
-In the staff browser, export the CSV from Results. Create a database backup from the same account and database configuration:
-
-```powershell
-.\.venv\Scripts\python.exe -m flask --app app backup
+```bash
+npm install
+npm run dev
 ```
 
-Copy the backup to staff-controlled secondary storage. A backup includes the answer key, image assets, scores, and password hash. To verify a backup, copy that snapshot to a separate staff-only folder, set NATTON_DB to the copied file, then launch the server against the copy. Verify image previews and the scores. Stop the server before restoring a backup to the live storage location. Use a fresh destination path if earlier SQLite WAL or SHM sidecars are present.
+Open http://localhost:3000.
 
-## Verification
+Without Supabase set up, the leaderboard is kept in memory and resets when you stop the server. That is fine for trying things out.
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+To use the real leaderboard locally:
+1. Copy `.env.example` to `.env.local`.
+2. Fill in the values (see the next section).
+
+Other commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Runs the game-logic tests |
+| `npm run typecheck` | Type-checks the code |
+| `npm run build` | Makes a production build |
+
+## 3. Set up the leaderboard (Supabase, free tier)
+
+1. Create a project at https://supabase.com.
+2. Open **SQL Editor**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
+3. Go to **Project Settings → API** and copy:
+   - **Project URL** → `SUPABASE_URL`;
+   - **service_role** secret key → `SUPABASE_SERVICE_ROLE_KEY`.
+
+   The service_role key is only ever used on the server. Never put it in front-end code or share it.
+
+## 4. Deploy to Vercel
+
+1. Push this repo to GitHub, then on Vercel choose **Add New → Project** and import it. Vercel detects Next.js; keep the default settings.
+2. Under **Settings → Environment Variables**, add:
+
+   | Name | Value |
+   | --- | --- |
+   | `SUPABASE_URL` | from Supabase |
+   | `SUPABASE_SERVICE_ROLE_KEY` | from Supabase |
+   | `ADMIN_PASSWORD` | a long password, for the admin page |
+   | `SESSION_SECRET` | 32+ random characters (`openssl rand -hex 32`) |
+
+3. Deploy. Every push to `main` redeploys automatically.
+
+In production the game refuses to start without Supabase, so scores are never silently lost.
+
+## 5. Admin page
+
+Go to **`/admin`** (it isn't linked anywhere) and sign in with `ADMIN_PASSWORD`.
+
+The page shows:
+- how many AI and real images are live;
+- how many games have been played;
+- the top 50 scores, each with a **Remove** button.
+
+Use **Remove** to take down a rude or fake entry.
+
+Rude nicknames are blocked automatically using an English word list. To block more words, for example Hindi or Kannada slang, add them to `EXTRA_BLOCKED` in [`src/lib/nickname.ts`](src/lib/nickname.ts).
+
+## How the game works
+
+- Sudden death: 1 point per correct answer.
+- A wrong answer or running out of time shows **"Wrong answer. Game over!!"**. The game never says what the right answer was.
+- Images come in a random order every game. Clearing them all shows the victory screen.
+- **Leaderboard:** each nickname keeps its best streak. On a tie, whoever got there first ranks higher.
+- **Rewards:** rank titles (Rookie → Spotter → Detective → Truth Hunter → AI Whisperer), milestone banners every 5, a streak flame and badges.
+- **Mascot:** Pixel the cat reacts to every answer.
+- **Sound:** all sounds are generated in the browser. Mute with the speaker button or the **M** key.
+- **Keys:** **1** = AI, **2** = Real, **R** = retry, **Enter** = play.
+- **Share:** shares a link with a score card image (`/s?n=Name&s=12`).
+
+## Project map
+
 ```
-
-Rehearse once on the exhibition hardware with Wi-Fi disabled, the TV mirrored, and the participant Windows account active. Verify keyboard controls, image legibility, restart recovery, and the separate staff browser before opening.
+images/{ai,real}/        your source images (you add these)
+scripts/build-images.mjs image pipeline → public/i/*.webp + src/generated/manifest.json
+supabase/schema.sql      database tables + score function
+src/lib/game.ts          game rules on the server (start, answer, timeout, score)
+src/lib/rules.ts         round time, ranks, milestones, badges, colours
+src/lib/store.ts         Supabase / in-memory storage
+src/components/Game.tsx  the game screen
+src/components/Pixel.tsx the mascot
+src/app/                 pages (home, play, leaderboard, admin, share) and API routes
+```

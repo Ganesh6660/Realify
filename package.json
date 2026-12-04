@@ -1,0 +1,33 @@
+{
+  "name": "realify",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Realify: real photo or AI-generated? A sudden-death image recognition game.",
+  "scripts": {
+    "images": "node scripts/build-images.mjs",
+    "dev": "node scripts/build-images.mjs && next dev",
+    "build": "node scripts/build-images.mjs && next build",
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "^16.5.0",
+    "obscenity": "^0.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}
