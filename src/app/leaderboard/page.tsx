@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import BestChip from "@/components/BestChip";
+import { BrandPlate } from "@/components/Brand";
 import LeaderboardView, { type BoardRow } from "@/components/LeaderboardView";
+import SeasonDecor from "@/components/SeasonDecor";
 import TopBar from "@/components/TopBar";
 import { getStore } from "@/lib/store";
 
@@ -19,7 +21,8 @@ export default async function LeaderboardPage() {
   }
 
   return (
-    <>
+    <div className="page">
+      <SeasonDecor />
       <TopBar>
         <BestChip />
       </TopBar>
@@ -31,7 +34,10 @@ export default async function LeaderboardPage() {
               Hall of <span className="c-sky">sharp</span> <span className="c-yellow">eyes.</span>
             </h1>
           </div>
-          <Link href="/play" className="cb">PLAY NOW</Link>
+          <div className="lb-actions">
+            <BrandPlate height={44} />
+            <Link href="/play" className="cb">PLAY NOW</Link>
+          </div>
         </div>
         {failed ? (
           <p className="error" style={{ marginTop: 40 }}>The leaderboard couldn’t load right now. Please try again in a moment.</p>
@@ -40,6 +46,6 @@ export default async function LeaderboardPage() {
         )}
         <p className="m" style={{ marginTop: 28 }}>Ties: whoever got there first ranks higher.</p>
       </main>
-    </>
+    </div>
   );
 }

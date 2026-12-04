@@ -8,8 +8,8 @@ import { local } from "@/lib/local";
 export type BoardRow = { nickname: string; best: number; achievedAt: string };
 
 const MEDALS = {
-  1: { color: "#FFD23F", shade: "#B88F00", h: 210, av: 96, avFont: 40, nameFont: 24, scoreFont: 72, delay: "0.45s" },
-  2: { color: "#D7DEEA", shade: "#8E9AB0", h: 150, av: 76, avFont: 32, nameFont: 20, scoreFont: 56, delay: "0.25s" },
+  1: { color: "#F7C12B", shade: "#B88400", h: 210, av: 96, avFont: 40, nameFont: 24, scoreFont: 72, delay: "0.45s" },
+  2: { color: "#DCE2F5", shade: "#8C97C9", h: 150, av: 76, avFont: 32, nameFont: 20, scoreFont: 56, delay: "0.25s" },
   3: { color: "#F0A36B", shade: "#B0642E", h: 110, av: 76, avFont: 32, nameFont: 20, scoreFont: 56, delay: "0.1s" },
 } as const;
 
@@ -48,17 +48,17 @@ export default function LeaderboardView({ rows }: { rows: BoardRow[] }) {
               {place === 1 && (
                 <>
                   <div className="spotlight" />
-                  <svg className="sparkle" style={{ left: "6%", top: 40 }} width="26" height="26" viewBox="0 0 24 24" fill="#FFD23F" aria-hidden="true">
+                  <svg className="sparkle" style={{ left: "6%", top: 40 }} width="26" height="26" viewBox="0 0 24 24" fill="#F7C12B" aria-hidden="true">
                     <path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" />
                   </svg>
                   <svg className="sparkle" style={{ right: "8%", top: 96, animationDelay: "0.5s" }} width="18" height="18" viewBox="0 0 24 24" fill="#FFFDF5" aria-hidden="true">
                     <path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" />
                   </svg>
                   <svg className="crown" width="76" height="56" viewBox="0 0 76 56" aria-hidden="true">
-                    <path d="M6 50 L6 14 L24 30 L38 4 L52 30 L70 14 L70 50 Z" fill="#FFD23F" stroke="#15133B" strokeWidth="4" strokeLinejoin="round" />
-                    <circle cx="38" cy="36" r="5" fill="#FF5D73" />
-                    <circle cx="20" cy="40" r="3.5" fill="#4CC9F0" />
-                    <circle cx="56" cy="40" r="3.5" fill="#3DDC97" />
+                    <path d="M6 50 L6 14 L24 30 L38 4 L52 30 L70 14 L70 50 Z" fill="#F7C12B" stroke="#0F154A" strokeWidth="4" strokeLinejoin="round" />
+                    <circle cx="38" cy="36" r="5" fill="#F06740" />
+                    <circle cx="20" cy="40" r="3.5" fill="#49CEEA" />
+                    <circle cx="56" cy="40" r="3.5" fill="#91BE3B" />
                   </svg>
                 </>
               )}

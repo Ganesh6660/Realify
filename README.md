@@ -1,4 +1,4 @@
-# Realify
+# Realify by NATTON SkillX Junior
 
 **Real or AI?** A web game where players see one image at a time and decide whether it is a real photo or AI-generated. They have 10 seconds per image, and one miss ends the run. The best streaks go on an all-time top-10 leaderboard.
 
@@ -90,6 +90,20 @@ Use **Remove** to take down a rude or fake entry.
 
 Rude nicknames are blocked automatically using an English word list. To block more words, for example Hindi or Kannada slang, add them to `EXTRA_BLOCKED` in [`src/lib/nickname.ts`](src/lib/nickname.ts).
 
+## Brand and seasons
+
+- **Logo:** stored at [`public/brand/skillx-logo.png`](public/brand/skillx-logo.png). It appears in the intro, on the title screen, on the leaderboard and on the share card. To use a new or sharper logo:
+  1. Replace that file. Keep a white or transparent background.
+  2. If the new file's width and height are different, update `LOGO_W` and `LOGO_H` in [`src/components/Brand.tsx`](src/components/Brand.tsx).
+- **Colours:** taken from the logo. Navy is the background, cyan (the X) means AI, orange (from "Junior") means Real, yellow is Play and scores, green is correct and coral is game over. They are set in [`src/app/globals.css`](src/app/globals.css) and [`src/lib/rules.ts`](src/lib/rules.ts).
+- **Logo intro:** plays once per visit when someone opens the home page. A tap or key press skips it. The jingle only plays if the browser already allows sound.
+- **Christmas skin:** switches on by itself from 1 December to 1 January and adds:
+  - snow and lights;
+  - a Santa hat on Pixel;
+  - a red Play button.
+
+  To force it on or off, set `NEXT_PUBLIC_REALIFY_SEASON` to `christmas` or `none` in Vercel and redeploy. Leave it empty to use the dates.
+
 ## How the game works
 
 - Sudden death: 1 point per correct answer.
@@ -97,7 +111,8 @@ Rude nicknames are blocked automatically using an English word list. To block mo
 - Images come in a random order every game. Clearing them all shows the victory screen.
 - **Leaderboard:** each nickname keeps its best streak. On a tie, whoever got there first ranks higher.
 - **Rewards:** rank titles (Rookie → Spotter → Detective → Truth Hunter → AI Whisperer), milestone banners every 5, a streak flame and badges.
-- **Mascot:** Pixel the cat reacts to every answer.
+- **Mascot:** Pixel the cat reacts to every answer. He wears the SkillX badge.
+- **Title screen:** works like an arcade machine. If nobody plays, it switches between the title and the high scores every 7 seconds.
 - **Sound:** all sounds are generated in the browser. Mute with the speaker button or the **M** key.
 - **Keys:** **1** = AI, **2** = Real, **R** = retry, **Enter** = play.
 - **Share:** shares a link with a score card image (`/s?n=Name&s=12`).
@@ -113,5 +128,8 @@ src/lib/rules.ts         round time, ranks, milestones, badges, colours
 src/lib/store.ts         Supabase / in-memory storage
 src/components/Game.tsx  the game screen
 src/components/Pixel.tsx the mascot
+src/components/Brand.tsx the logo and the REALIFY wordmark
+src/components/ArcadeHome.tsx the title screen
+src/components/Splash.tsx the logo intro
 src/app/                 pages (home, play, leaderboard, admin, share) and API routes
 ```

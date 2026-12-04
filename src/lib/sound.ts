@@ -20,6 +20,16 @@ function audio() {
   return ctx;
 }
 
+/**
+ * Plays only if the browser already allows sound. Before the visitor has
+ * clicked or pressed a key, browsers keep audio paused; queued notes would
+ * then play late, on the first click, so we skip them instead.
+ */
+export function canPlayNow() {
+  const c = audio();
+  return !!c && c.state === "running";
+}
+
 /** Call from a click or key press so browsers allow sound later. */
 export function unlockAudio() {
   audio();
@@ -55,4 +65,9 @@ export const sfx = {
   fanfare: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.16, i * 0.09)),
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.3, "triangle", 0.16, i * 0.12)),
   click: () => tone(420, 0.06, "triangle", 0.08),
+  /** The logo intro: a quick rising "whoosh" and a bright four-note chime. */
+  jingle: () => {
+    tone(300, 0.5, "sine", 0.08, 0, 1400);
+    [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.28, "triangle", 0.13, 0.55 + i * 0.1));
+  },
 };

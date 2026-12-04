@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandPlate } from "@/components/Brand";
 import Pixel, { Speech } from "@/components/Pixel";
+import SeasonDecor from "@/components/SeasonDecor";
 import TopBar from "@/components/TopBar";
 import { checkNickname } from "@/lib/nickname";
 
@@ -15,7 +17,7 @@ async function readShare(searchParams: Props["searchParams"]) {
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { who, score } = await readShare(searchParams);
-  const title = `${who} spotted ${score} in a row on Realify`;
+  const title = `${who} spotted ${score} in a row on Realify by NATTON SkillX Junior`;
   const image = `/api/og?n=${encodeURIComponent(who)}&s=${score}`;
   return {
     title,
@@ -28,7 +30,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function SharePage({ searchParams }: Props) {
   const { who, score } = await readShare(searchParams);
   return (
-    <>
+    <div className="page">
+      <SeasonDecor />
       <TopBar />
       <main className="wrap" style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 28, paddingBlock: "40px 64px" }}>
         <div className="pixel-row">
@@ -45,7 +48,8 @@ export default async function SharePage({ searchParams }: Props) {
         <Link href="/play" className="cb cb-big">
           PLAY NOW
         </Link>
+        <BrandPlate />
       </main>
-    </>
+    </div>
   );
 }

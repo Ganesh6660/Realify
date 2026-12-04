@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Wordmark } from "@/components/Brand";
+import SeasonDecor from "@/components/SeasonDecor";
 import Pixel, { Speech, type Mood } from "@/components/Pixel";
 import { local } from "@/lib/local";
 import {
@@ -24,11 +26,11 @@ type End = { reason: EndReason; rank: number | null; newBest: boolean };
 type Choice = Label | "timeout";
 
 const COUNT_TEXT = ["3", "2", "1", "GO!"];
-const COUNT_COLORS = [COLORS.yellow, COLORS.saffron, COLORS.coral, COLORS.real];
+const COUNT_COLORS = [COLORS.yellow, COLORS.real, COLORS.coral, COLORS.green];
 const CONFETTI = Array.from({ length: 36 }, (_, i) => ({
   left: `${(i * 37) % 100}%`,
   width: 8 + (i % 3) * 4,
-  color: [COLORS.ai, COLORS.real, COLORS.yellow, COLORS.sky, COLORS.coral, COLORS.saffron][i % 6],
+  color: [COLORS.ai, COLORS.real, COLORS.yellow, COLORS.sky, COLORS.coral, COLORS.green][i % 6],
   delay: `${((i * 53) % 600) / 1000}s`,
 }));
 const RING = 2 * Math.PI * 40;
@@ -337,8 +339,8 @@ export default function Game() {
   // ----- Derived view state -----
   const rank = rankFor(streak);
   const left = phase === "play" ? remaining : phase === "wait" || phase === "hit" ? remaining : ROUND_SECONDS;
-  const ringColor = left <= 3 ? COLORS.coral : left <= 6 ? COLORS.yellow : COLORS.real;
-  const flameColor = streak < 3 ? COLORS.yellow : streak < 7 ? COLORS.saffron : streak < 12 ? COLORS.coral : COLORS.ai;
+  const ringColor = left <= 3 ? COLORS.coral : left <= 6 ? COLORS.yellow : COLORS.green;
+  const flameColor = streak < 3 ? COLORS.yellow : streak < 7 ? COLORS.real : streak < 12 ? COLORS.coral : COLORS.ai;
   const missed = phase === "over" && end?.reason !== "win";
 
   let mood: Mood = "idle";
@@ -352,7 +354,7 @@ export default function Game() {
 
   const over = end
     ? end.reason === "win"
-      ? { l1: `You beat all ${round?.total ?? ""}!`, l2: "Flawless!!", color: COLORS.real, line: "Bow down, legend!" }
+      ? { l1: `You beat all ${round?.total ?? ""}!`, l2: "Flawless!!", color: COLORS.green, line: "Bow down, legend!" }
       : end.reason === "timeout"
         ? { l1: "Time’s up.", l2: "Game over!!", color: COLORS.coral, line: "Too slow! Game over!!" }
         : { l1: "Wrong answer.", l2: "Game over!!", color: COLORS.coral, line: "Nope! Game over!!" }
@@ -363,11 +365,12 @@ export default function Game() {
 
   return (
     <div className={`game${missed ? " shake" : ""}`}>
+      <SeasonDecor snow={false} />
       <p className="sr-only" aria-live="polite">{announce}</p>
 
       <header className="wrap topbar">
         <Link href="/" className="logo" aria-label="Realify home">
-          REALIFY<span>.</span>
+          <Wordmark />
         </Link>
         <div className="nav">
           <span className="chip">
@@ -482,7 +485,7 @@ export default function Game() {
               {!round && phase !== "error" && <div className="spinner" aria-label="Loading image" />}
               <div className={`ring${phase === "play" && remaining <= 3 ? " pulse" : ""}`} role="timer" aria-label={`${Math.ceil(left)} seconds left`}>
                 <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true">
-                  <circle cx="52" cy="52" r="40" fill="none" stroke="#2A2760" strokeWidth="10" />
+                  <circle cx="52" cy="52" r="40" fill="none" stroke={COLORS.line} strokeWidth="10" />
                   <circle
                     cx="52"
                     cy="52"
@@ -535,7 +538,7 @@ export default function Game() {
                     className="badge-icon"
                     style={{ background: on ? badge.color : "transparent", borderColor: on ? badge.color : "var(--line-2)", boxShadow: on ? "0 4px 0 rgba(0,0,0,.3)" : "none" }}
                   >
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill={on ? COLORS.ground : "#353170"} aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill={on ? COLORS.ground : "#2C3A80"} aria-hidden="true">
                       <path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" />
                     </svg>
                   </span>
@@ -633,7 +636,7 @@ export default function Game() {
                 <Link href="/leaderboard" className="m c-sky">Leaderboard</Link>
                 <button type="button" className="btn-small" onClick={() => go("name")}>Change name</button>
               </div>
-              {toast && <p className="m c-real" role="status" style={{ margin: 0, wordBreak: "break-all" }}>{toast}</p>}
+              {toast && <p className="m c-green" role="status" style={{ margin: 0, wordBreak: "break-all" }}>{toast}</p>}
             </div>
           </div>
         </>
