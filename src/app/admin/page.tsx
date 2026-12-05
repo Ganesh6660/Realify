@@ -3,6 +3,7 @@ import { AdminLogin, RemoveScore, SignOut } from "@/components/AdminClient";
 import TopBar from "@/components/TopBar";
 import { adminConfigured, isAdmin } from "@/lib/admin-auth";
 import { getImages } from "@/lib/images";
+import { formatTime } from "@/lib/rules";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,7 @@ export default async function AdminPage() {
                     <th scope="col" className="m" style={{ width: 72 }}>Rank</th>
                     <th scope="col" className="m">Name</th>
                     <th scope="col" className="m">Streak</th>
+                    <th scope="col" className="m">Time</th>
                     <th scope="col" className="m">Date</th>
                     <th scope="col" className="m" style={{ textAlign: "right" }}>Action</th>
                   </tr>
@@ -74,6 +76,7 @@ export default async function AdminPage() {
                       <td className="m">{String(i + 1).padStart(2, "0")}</td>
                       <td style={{ fontSize: 16 }}>{row.nickname}</td>
                       <td style={{ fontSize: 16, fontWeight: 600 }}>{row.best}</td>
+                      <td className="m">{formatTime(row.ms) || "—"}</td>
                       <td className="m">{new Date(row.achievedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
                       <td style={{ textAlign: "right" }}>
                         <RemoveScore id={row.id} nickname={row.nickname} />

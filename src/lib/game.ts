@@ -19,7 +19,7 @@ export type StartResult =
 
 export type AnswerResult =
   | { ok: true; result: "correct"; streak: number; round: RoundInfo }
-  | { ok: true; result: EndReason; streak: number; rank: number | null }
+  | { ok: true; result: EndReason; streak: number; ms: number; rank: number | null }
   | { ok: false; status: number; error: string };
 
 function shuffle<T>(items: T[]): T[] {
@@ -56,25 +56,35 @@ export async function startGame(nicknameInput: unknown, now = Date.now()): Promi
     position: 0,
     streak: 0,
     deadline: now + COUNTDOWN_MS + ROUND_SECONDS * 1000 + SLACK_MS,
+    elapsedMs: 0,
     status: "playing",
   };
   await getStore().createRun(run);
   return { ok: true, runId: run.id, nickname: run.nickname, round: roundFor(run, 0) };
 }
 
-async function finish(run: Run, reason: EndReason, streak: number): Promise<AnswerResult> {
+/**
+ * How long the player took on the current image (ms), measured on the server.
+ * The image appeared when its deadline was set, minus the 10 s clock and the slack.
+ */
+function timeOnImage(run: Run, now: number) {
+  const shownAt = run.deadline - ROUND_SECONDS * 1000 - SLACK_MS;
+  return Math.min(ROUND_SECONDS * 1000, Math.max(0, now - shownAt));
+}
+
+async function finish(run: Run, reason: EndReason, streak: number, ms: number): Promise<AnswerResult> {
   const store = getStore();
-  if (!(await store.endRun(run.id, run.position, reason, streak))) {
+  if (!(await store.endRun(run.id, run.position, reason, streak, ms))) {
     return { ok: false, status: 409, error: "This game has already finished." };
   }
   let rank: number | null = null;
   if (streak > 0) {
-    await store.submitScore(run.nicknameKey, run.nickname, streak);
+    await store.submitScore(run.nicknameKey, run.nickname, streak, ms);
     const top = await store.topScores(10);
-    const index = top.findIndex((row) => row.nickname === run.nickname && row.best === streak);
+    const index = top.findIndex((row) => row.nickname.toLowerCase() === run.nicknameKey);
     rank = index >= 0 ? index + 1 : null;
   }
-  return { ok: true, result: reason, streak, rank };
+  return { ok: true, result: reason, streak, ms, rank };
 }
 
 export async function answerRound(runId: unknown, choice: unknown, now = Date.now()): Promise<AnswerResult> {
@@ -88,18 +98,20 @@ export async function answerRound(runId: unknown, choice: unknown, now = Date.no
   if (!run) return { ok: false, status: 404, error: "Unknown game." };
   if (run.status !== "playing") return { ok: false, status: 409, error: "This game has already finished." };
 
-  if (choice === "timeout" || now > run.deadline) return finish(run, "timeout", run.streak);
+  // Only correctly answered images count towards the run's time.
+  if (choice === "timeout" || now > run.deadline) return finish(run, "timeout", run.streak, run.elapsedMs);
 
   const image = getImages().find((item) => item.id === run.orderIds[run.position]);
-  if (!image) return finish(run, "wrong", run.streak);
-  if (choice !== image.label) return finish(run, "wrong", run.streak);
+  if (!image) return finish(run, "wrong", run.streak, run.elapsedMs);
+  if (choice !== image.label) return finish(run, "wrong", run.streak, run.elapsedMs);
 
   const streak = run.streak + 1;
-  if (run.position + 1 >= run.orderIds.length) return finish(run, "win", streak);
+  const elapsedMs = run.elapsedMs + timeOnImage(run, now);
+  if (run.position + 1 >= run.orderIds.length) return finish(run, "win", streak, elapsedMs);
 
   const pause = MILESTONES[streak] ? BANNER_PAUSE_MS : HIT_PAUSE_MS;
   const deadline = now + pause + ROUND_SECONDS * 1000 + SLACK_MS;
-  if (!(await getStore().advanceRun(run.id, run.position, streak, deadline))) {
+  if (!(await getStore().advanceRun(run.id, run.position, streak, deadline, elapsedMs))) {
     return { ok: false, status: 409, error: "That answer was already counted." };
   }
   return { ok: true, result: "correct", streak, round: roundFor(run, run.position + 1) };

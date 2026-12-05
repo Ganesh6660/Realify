@@ -1,6 +1,12 @@
 // Game rules shared by the browser and the server. No secrets in here.
 
 export const ROUND_SECONDS = 10;
+
+/** Total answer time for a run, e.g. 42600 -> "42.6s". Ties on the leaderboard go to the faster run. */
+export function formatTime(ms: number | null | undefined) {
+  if (ms == null) return "";
+  return `${(Math.max(0, ms) / 1000).toFixed(1)}s`;
+}
 /** Pause after a correct answer before the next image (ms). */
 export const HIT_PAUSE_MS = 650;
 /** Longer pause when a milestone banner plays (ms). */

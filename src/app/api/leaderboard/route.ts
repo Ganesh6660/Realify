@@ -5,5 +5,5 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const rows = await getStore().topScores(10);
-  return json(rows.map(({ nickname, best, achievedAt }) => ({ nickname, best, achievedAt })));
+  return json(rows.map(({ nickname, best, ms, achievedAt }) => ({ nickname, best, ms, achievedAt })));
 }

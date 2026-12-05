@@ -10,19 +10,23 @@ export type Run = {
   position: number;
   streak: number;
   deadline: number; // epoch ms
+  /** Time spent on correctly answered images so far (ms). Breaks leaderboard ties. */
+  elapsedMs: number;
   status: "playing" | EndReason;
 };
 
-export type ScoreRow = { id: number; nickname: string; best: number; achievedAt: string };
+/** `ms` is the total answer time of the best run; null for scores saved before times were recorded. */
+export type ScoreRow = { id: number; nickname: string; best: number; ms: number | null; achievedAt: string };
 
 export interface Store {
   createRun(run: Run): Promise<void>;
   getRun(id: string): Promise<Run | null>;
   /** Moves to the next image. Only succeeds if nobody else moved it first. */
-  advanceRun(id: string, fromPosition: number, streak: number, deadline: number): Promise<boolean>;
+  advanceRun(id: string, fromPosition: number, streak: number, deadline: number, elapsedMs: number): Promise<boolean>;
   /** Ends a game. Only succeeds once. */
-  endRun(id: string, fromPosition: number, status: EndReason, streak: number): Promise<boolean>;
-  submitScore(key: string, nickname: string, streak: number): Promise<void>;
+  endRun(id: string, fromPosition: number, status: EndReason, streak: number, elapsedMs: number): Promise<boolean>;
+  /** Keeps a name's best run: a higher streak, or the same streak in less time. */
+  submitScore(key: string, nickname: string, streak: number, ms: number): Promise<void>;
   topScores(limit: number): Promise<ScoreRow[]>;
   /** How many leaderboard entries beat this streak outright. */
   countAbove(streak: number): Promise<number>;
@@ -50,6 +54,7 @@ class SupabaseStore implements Store {
         position: run.position,
         streak: run.streak,
         deadline: new Date(run.deadline).toISOString(),
+        elapsed_ms: run.elapsedMs,
         status: run.status,
       }),
     );
@@ -66,15 +71,16 @@ class SupabaseStore implements Store {
       position: data.position,
       streak: data.streak,
       deadline: Date.parse(data.deadline),
+      elapsedMs: data.elapsed_ms ?? 0,
       status: data.status,
     };
   }
 
-  async advanceRun(id: string, fromPosition: number, streak: number, deadline: number) {
+  async advanceRun(id: string, fromPosition: number, streak: number, deadline: number, elapsedMs: number) {
     const { data } = this.check(
       await this.db
         .from("runs")
-        .update({ position: fromPosition + 1, streak, deadline: new Date(deadline).toISOString() })
+        .update({ position: fromPosition + 1, streak, deadline: new Date(deadline).toISOString(), elapsed_ms: elapsedMs })
         .eq("id", id)
         .eq("position", fromPosition)
         .eq("status", "playing")
@@ -83,11 +89,11 @@ class SupabaseStore implements Store {
     return (data?.length ?? 0) > 0;
   }
 
-  async endRun(id: string, fromPosition: number, status: EndReason, streak: number) {
+  async endRun(id: string, fromPosition: number, status: EndReason, streak: number, elapsedMs: number) {
     const { data } = this.check(
       await this.db
         .from("runs")
-        .update({ status, streak, ended_at: new Date().toISOString() })
+        .update({ status, streak, elapsed_ms: elapsedMs, ended_at: new Date().toISOString() })
         .eq("id", id)
         .eq("position", fromPosition)
         .eq("status", "playing")
@@ -96,20 +102,27 @@ class SupabaseStore implements Store {
     return (data?.length ?? 0) > 0;
   }
 
-  async submitScore(key: string, nickname: string, streak: number) {
-    this.check(await this.db.rpc("submit_score", { p_key: key, p_name: nickname, p_streak: streak }));
+  async submitScore(key: string, nickname: string, streak: number, ms: number) {
+    this.check(await this.db.rpc("submit_score", { p_key: key, p_name: nickname, p_streak: streak, p_ms: ms }));
   }
 
   async topScores(limit: number): Promise<ScoreRow[]> {
     const { data } = this.check(
       await this.db
         .from("scores")
-        .select("id, nickname, best, achieved_at")
+        .select("id, nickname, best, best_ms, achieved_at")
         .order("best", { ascending: false })
+        .order("best_ms", { ascending: true, nullsFirst: false })
         .order("achieved_at", { ascending: true })
         .limit(limit),
     );
-    return (data ?? []).map((row) => ({ id: row.id, nickname: row.nickname, best: row.best, achievedAt: row.achieved_at }));
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      nickname: row.nickname,
+      best: row.best,
+      ms: row.best_ms ?? null,
+      achievedAt: row.achieved_at,
+    }));
   }
 
   async countAbove(streak: number) {
@@ -141,28 +154,28 @@ class MemoryStore implements Store {
     const run = this.runs.get(id);
     return run ? { ...run, orderIds: [...run.orderIds] } : null;
   }
-  async advanceRun(id: string, fromPosition: number, streak: number, deadline: number) {
+  async advanceRun(id: string, fromPosition: number, streak: number, deadline: number, elapsedMs: number) {
     const run = this.runs.get(id);
     if (!run || run.position !== fromPosition || run.status !== "playing") return false;
-    Object.assign(run, { position: fromPosition + 1, streak, deadline });
+    Object.assign(run, { position: fromPosition + 1, streak, deadline, elapsedMs });
     return true;
   }
-  async endRun(id: string, fromPosition: number, status: EndReason, streak: number) {
+  async endRun(id: string, fromPosition: number, status: EndReason, streak: number, elapsedMs: number) {
     const run = this.runs.get(id);
     if (!run || run.position !== fromPosition || run.status !== "playing") return false;
-    Object.assign(run, { status, streak });
+    Object.assign(run, { status, streak, elapsedMs });
     return true;
   }
-  async submitScore(key: string, nickname: string, streak: number) {
+  async submitScore(key: string, nickname: string, streak: number, ms: number) {
     const existing = this.scores.get(key);
-    if (existing && existing.best >= streak) return;
-    this.scores.set(key, { id: existing?.id ?? this.nextScoreId++, key, nickname, best: streak, achievedAt: new Date().toISOString() });
+    if (existing && (existing.best > streak || (existing.best === streak && (existing.ms ?? Infinity) <= ms))) return;
+    this.scores.set(key, { id: existing?.id ?? this.nextScoreId++, key, nickname, best: streak, ms, achievedAt: new Date().toISOString() });
   }
   async topScores(limit: number) {
     return [...this.scores.values()]
-      .sort((a, b) => b.best - a.best || a.achievedAt.localeCompare(b.achievedAt) || a.id - b.id)
+      .sort((a, b) => b.best - a.best || (a.ms ?? Infinity) - (b.ms ?? Infinity) || a.achievedAt.localeCompare(b.achievedAt) || a.id - b.id)
       .slice(0, limit)
-      .map(({ id, nickname, best, achievedAt }) => ({ id, nickname, best, achievedAt }));
+      .map(({ id, nickname, best, ms, achievedAt }) => ({ id, nickname, best, ms, achievedAt }));
   }
   async countAbove(streak: number) {
     return [...this.scores.values()].filter((row) => row.best > streak).length;

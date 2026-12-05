@@ -14,7 +14,7 @@ export default async function LeaderboardPage() {
   let rows: BoardRow[] = [];
   let failed = false;
   try {
-    rows = (await getStore().topScores(10)).map(({ nickname, best, achievedAt }) => ({ nickname, best, achievedAt }));
+    rows = (await getStore().topScores(10)).map(({ nickname, best, ms, achievedAt }) => ({ nickname, best, ms, achievedAt }));
   } catch (error) {
     console.error(error);
     failed = true;
@@ -29,7 +29,7 @@ export default async function LeaderboardPage() {
       <main className="wrap" style={{ paddingBottom: 56 }}>
         <div className="lb-head">
           <div>
-            <p className="m" style={{ margin: "0 0 12px" }}>All-time top 10 · best streak per name</p>
+            <p className="m" style={{ margin: "0 0 12px" }}>All-time top 10 · best streak per name · ties go to the faster time</p>
             <h1 className="d">
               Hall of <span className="c-sky">sharp</span> <span className="c-yellow">eyes.</span>
             </h1>
@@ -44,7 +44,7 @@ export default async function LeaderboardPage() {
         ) : (
           <LeaderboardView rows={rows} />
         )}
-        <p className="m" style={{ marginTop: 28 }}>Ties: whoever got there first ranks higher.</p>
+        <p className="m" style={{ marginTop: 28 }}>Ties: the faster total time ranks higher. If the times match too, whoever got there first.</p>
       </main>
     </div>
   );

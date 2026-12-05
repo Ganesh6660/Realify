@@ -109,7 +109,7 @@ Rude nicknames are blocked automatically using an English word list. To block mo
 - Sudden death: 1 point per correct answer.
 - A wrong answer or running out of time shows **"Wrong answer. Game over!!"**. The game never says what the right answer was.
 - Images come in a random order every game. Clearing them all shows the victory screen.
-- **Leaderboard:** each nickname keeps its best streak. On a tie, whoever got there first ranks higher.
+- **Leaderboard:** each nickname keeps its best run. On the same streak, the faster total answer time ranks higher (only correct answers are timed, at most 10 s each); if that ties too, whoever got there first.
 - **Rewards:** rank titles (Rookie → Spotter → Detective → Truth Hunter → AI Whisperer), milestone banners every 5, a streak flame and badges.
 - **Mascot:** Pixel the cat reacts to every answer. He wears the SkillX badge.
 - **Title screen:** works like an arcade machine. If nobody plays, it switches between the title and the high scores every 7 seconds.

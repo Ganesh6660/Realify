@@ -13,6 +13,7 @@ import {
   HIT_PAUSE_MS,
   MILESTONES,
   ROUND_SECONDS,
+  formatTime,
   rankFor,
   type BadgeId,
   type EndReason,
@@ -22,7 +23,7 @@ import { setMuted as setSoundMuted, sfx, unlockAudio } from "@/lib/sound";
 
 type Round = { index: number; total: number; image: string; w: number; h: number };
 type Phase = "boot" | "name" | "count" | "play" | "wait" | "hit" | "over" | "error";
-type End = { reason: EndReason; rank: number | null; newBest: boolean };
+type End = { reason: EndReason; rank: number | null; newBest: boolean; ms: number };
 type Choice = Label | "timeout";
 
 const COUNT_TEXT = ["3", "2", "1", "GO!"];
@@ -231,7 +232,7 @@ export default function Game() {
     }
     go("wait");
 
-    type Reply = { result: "correct"; streak: number; round: Round } | { result: EndReason; streak: number; rank: number | null };
+    type Reply = { result: "correct"; streak: number; round: Round } | { result: EndReason; streak: number; ms: number; rank: number | null };
     let reply: Reply;
     try {
       reply = await post<Reply>("/api/game/answer", { runId: runId.current, choice });
@@ -269,7 +270,7 @@ export default function Game() {
     } else {
       if (reply.result === "win") sfx.win();
       else sfx.buzz();
-      setEnd({ reason: reply.result, rank: reply.rank, newBest: newStreak > bestAtStart.current });
+      setEnd({ reason: reply.result, rank: reply.rank, newBest: newStreak > bestAtStart.current, ms: reply.ms });
       setAnnounce(
         reply.result === "win" ? `You beat every image! Final streak ${newStreak}.` : `${reply.result === "timeout" ? "Time's up" : "Wrong answer"}. Game over. Streak ${newStreak}.`,
       );
@@ -661,6 +662,7 @@ export default function Game() {
                 <div>
                   <p className="m">Streak</p>
                   <p className="d c-yellow">{streak}</p>
+                  {streak > 0 && <p className="m" style={{ margin: "6px 0 0" }}>in {formatTime(end.ms)}</p>}
                 </div>
                 <div>
                   <p className="m">Rank reached</p>

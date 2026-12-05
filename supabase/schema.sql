@@ -16,6 +16,8 @@ create table if not exists public.runs (
   ended_at     timestamptz
 );
 create index if not exists runs_created_at_idx on public.runs (created_at);
+-- Time spent on correctly answered images (ms). Added later, so also added to existing tables.
+alter table public.runs add column if not exists elapsed_ms integer not null default 0;
 
 -- Best streak per nickname. The leaderboard is the top 10 of this table.
 create table if not exists public.scores (
@@ -25,20 +27,27 @@ create table if not exists public.scores (
   best         integer not null check (best > 0),
   achieved_at  timestamptz not null default now()
 );
-create index if not exists scores_rank_idx on public.scores (best desc, achieved_at asc);
+-- Total answer time of that best run (ms). Same streak: the faster run ranks higher.
+-- Null for scores saved before times were recorded; those rank after timed ones.
+alter table public.scores add column if not exists best_ms integer;
+drop index if exists public.scores_rank_idx;
+create index if not exists scores_rank_time_idx on public.scores (best desc, best_ms asc nulls last, achieved_at asc);
 
--- Keeps only the best streak for each nickname, atomically.
-create or replace function public.submit_score(p_key text, p_name text, p_streak integer)
+-- Keeps only the best run for each nickname, atomically: a higher streak,
+-- or the same streak in less time.
+drop function if exists public.submit_score(text, text, integer);
+create or replace function public.submit_score(p_key text, p_name text, p_streak integer, p_ms integer)
 returns void
 language sql
 security definer
 set search_path = public
 as $$
-  insert into public.scores (nickname_key, nickname, best, achieved_at)
-  values (p_key, p_name, p_streak, now())
+  insert into public.scores (nickname_key, nickname, best, best_ms, achieved_at)
+  values (p_key, p_name, p_streak, p_ms, now())
   on conflict (nickname_key) do update
-    set best = excluded.best, nickname = excluded.nickname, achieved_at = excluded.achieved_at
-    where public.scores.best < excluded.best;
+    set best = excluded.best, best_ms = excluded.best_ms, nickname = excluded.nickname, achieved_at = excluded.achieved_at
+    where public.scores.best < excluded.best
+       or (public.scores.best = excluded.best and coalesce(public.scores.best_ms, 2147483647) > excluded.best_ms);
 $$;
 
 -- Lock everything down: only the server (service_role key) may read or write.
@@ -47,5 +56,5 @@ alter table public.scores enable row level security;
 revoke all on public.runs, public.scores from anon, authenticated;
 -- Newer Supabase projects don't grant table access to the API roles by default.
 grant select, insert, update, delete on public.runs, public.scores to service_role;
-revoke execute on function public.submit_score(text, text, integer) from public, anon, authenticated;
-grant execute on function public.submit_score(text, text, integer) to service_role;
+revoke execute on function public.submit_score(text, text, integer, integer) from public, anon, authenticated;
+grant execute on function public.submit_score(text, text, integer, integer) to service_role;

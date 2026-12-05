@@ -7,9 +7,10 @@ import BestChip from "@/components/BestChip";
 import { BrandPlate, Wordmark } from "@/components/Brand";
 import Pixel, { Speech } from "@/components/Pixel";
 import SeasonDecor from "@/components/SeasonDecor";
+import { formatTime } from "@/lib/rules";
 import { useSeason } from "@/lib/season";
 
-export type HomeScore = { id: number | string; nickname: string; best: number };
+export type HomeScore = { id: number | string; nickname: string; best: number; ms: number | null };
 
 const ATTRACT_MS = 7000;
 const MEDALS = ["var(--yellow)", "#DCE2F5", "var(--real)"];
@@ -128,7 +129,10 @@ export default function ArcadeHome({ top }: { top: HomeScore[] }) {
                   <li key={row.id} className="px-font" style={{ color: MEDALS[i] ?? "var(--soft)", fontSize: i < 3 ? 26 : 19 }}>
                     <span>{String(i + 1).padStart(2, "0")}</span>
                     <span className="arcade-name">{row.nickname}</span>
-                    <span>{String(row.best).padStart(3, "0")}</span>
+                    <span>
+                      {String(row.best).padStart(3, "0")}
+                      {row.ms != null && <span className="arcade-time">{formatTime(row.ms)}</span>}
+                    </span>
                   </li>
                 ))}
               </ol>

@@ -179,6 +179,7 @@ html[data-season="christmas"] .arcade-word { text-shadow: 0 5px 0 #ffffff, 0 10p
 .arcade-board ol { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; }
 .arcade-board li { display: grid; grid-template-columns: 64px 1fr auto; gap: 16px; align-items: baseline; text-align: left; padding: 3px 0; }
 .arcade-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arcade-time { margin-left: 12px; font-size: 0.6em; color: var(--sky); }
 .arcade-beat { margin-top: 6px; text-decoration: none; }
 .arcade-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 16px 26px; }
 .arcade-keys { margin: 0; display: flex; gap: 18px; flex-wrap: wrap; }
@@ -300,6 +301,7 @@ html[data-splash="out"] .splash { opacity: 0; pointer-events: none; }
 .rest li { display: grid; grid-template-columns: 48px 1fr auto auto; align-items: center; gap: 12px; background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 14px 20px; }
 .rest li.me { background: #1f2b78; border-color: var(--saffron); }
 .rest .score { font-size: 30px; min-width: 44px; text-align: right; }
+.rest .time { display: block; font-size: 12px; color: var(--sky); margin-top: 2px; }
 .empty { text-align: center; padding: 64px 0; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 
 /* ---------- Admin ---------- */

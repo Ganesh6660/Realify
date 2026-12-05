@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 async function topTen(): Promise<HomeScore[]> {
   try {
-    return (await getStore().topScores(10)).map(({ id, nickname, best }) => ({ id, nickname, best }));
+    return (await getStore().topScores(10)).map(({ id, nickname, best, ms }) => ({ id, nickname, best, ms }));
   } catch (error) {
     console.error(error);
     return [];

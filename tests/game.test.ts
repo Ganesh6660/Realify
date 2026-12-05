@@ -104,6 +104,53 @@ describe("a game", () => {
     expect(await store.topScores(10)).toMatchObject([{ nickname: "Sana", best: 1 }]);
   });
 
+  /** Plays a run: answers `correct` images right, each after `thinkMs`, then misses one (unless it wins). */
+  async function play(name: string, correct: number, thinkMs: number, startAt = 1_000_000) {
+    const game = await start(name, startAt);
+    let round = game.round;
+    let shownAt = startAt + 2_700; // after the 3-2-1 intro
+    for (let i = 0; i < correct; i++) {
+      const reply = await answerRound(game.runId, labelOf(round.image), shownAt + thinkMs);
+      if (!reply.ok) throw new Error(reply.error);
+      if (reply.result !== "correct") return reply;
+      round = reply.round;
+      shownAt = shownAt + thinkMs + 650; // the short pause after a correct answer
+    }
+    return answerRound(game.runId, other(labelOf(round.image)), shownAt + 1_000);
+  }
+
+  it("times only the correct answers", async () => {
+    const reply = await play("Kiran", 2, 3_000);
+    expect(reply).toMatchObject({ ok: true, result: "wrong", streak: 2, ms: 6_000 });
+    expect(await store.topScores(10)).toMatchObject([{ nickname: "Kiran", best: 2, ms: 6_000 }]);
+  });
+
+  it("breaks a tie on streak with the faster time", async () => {
+    await play("Slow", 2, 4_000);
+    await play("Fast", 2, 1_500);
+    await play("Best", 3, 5_000);
+    const top = await store.topScores(10);
+    expect(top.map((row) => [row.nickname, row.best, row.ms])).toEqual([
+      ["Best", 3, 15_000],
+      ["Fast", 2, 3_000],
+      ["Slow", 2, 8_000],
+    ]);
+    const fastAgain = await play("Slow", 2, 1_000);
+    expect(fastAgain).toMatchObject({ rank: 2 });
+    expect((await store.topScores(10)).map((row) => row.nickname)).toEqual(["Best", "Slow", "Fast"]);
+  });
+
+  it("keeps the faster run when a name repeats its best streak more slowly", async () => {
+    await play("Asha", 2, 1_000);
+    await play("Asha", 2, 4_000);
+    expect(await store.topScores(10)).toMatchObject([{ nickname: "Asha", best: 2, ms: 2_000 }]);
+  });
+
+  it("caps the time on one image at the 10 second clock", async () => {
+    const reply = await play("Dev", 1, 12_000);
+    expect(reply).toMatchObject({ streak: 1, ms: 10_000 });
+  });
+
   it("rejects junk input and unknown games", async () => {
     expect(await startGame("x")).toMatchObject({ ok: false, status: 400 });
     expect(await answerRound("not-a-uuid", "ai")).toMatchObject({ ok: false, status: 400 });
