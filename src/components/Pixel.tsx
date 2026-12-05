@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { COLORS } from "@/lib/rules";
 import { useSeason } from "@/lib/season";
 
@@ -7,10 +8,14 @@ export type Mood = "idle" | "wave" | "cheer" | "sweat" | "cool" | "shocked" | "d
 
 const INK = COLORS.ground;
 const FUR = "#FF9F1C";
+const SHIRT = "#BFE9F5";
+const SHIRT_SHADE = "#94D3E6";
+/** The SkillX "X" (transparent background) printed on Pixel's T-shirt. */
+const SHIRT_LOGO = "/brand/skillx-x-shirt.png";
 
 /**
  * Pixel the cat, the NATTON SkillX Junior mascot. One eye is the Real colour,
- * the other the AI colour. Wears the SkillX badge, and a Santa hat in December.
+ * the other the AI colour. Wears a SkillX T-shirt, and a Santa hat in December.
  */
 export default function Pixel({
   mood = "idle",
@@ -32,6 +37,7 @@ export default function Pixel({
   const armRight = bothArms || mood === "wave" || mood === "dance";
   const armLeft = bothArms || mood === "dance";
   const look = sweat ? 4 : 0;
+  const clip = `px-body-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const motion =
     shocked ? "px-shake" : mood === "cheer" || mood === "dance" ? "px-bounce" : mood === "wave" ? "px-bob" : "px-breathe";
 
@@ -54,28 +60,53 @@ export default function Pixel({
             <path d="M172 112 l-12 -3" stroke="#D97A00" strokeWidth="4" strokeLinecap="round" />
           </g>
           <ellipse cx="100" cy="158" rx="48" ry="32" fill={FUR} stroke={INK} strokeWidth="4" />
-          <ellipse cx="100" cy="164" rx="26" ry="18" fill="#FFE3B8" />
-          {badge && (
+          {badge ? (
             <g>
-              <circle cx="100" cy="162" r="17" fill={COLORS.ground} stroke="#FFFFFF" strokeWidth="3" />
-              <path d="M91 153 L109 171 M109 153 L91 171" stroke={COLORS.ai} strokeWidth="5" strokeLinecap="round" />
-              <path d="M103 151 L112 150 L111 159" fill="none" stroke={COLORS.ai} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+              <clipPath id={clip}>
+                <ellipse cx="100" cy="158" rx="46" ry="30" />
+              </clipPath>
+              <g clipPath={`url(#${clip})`}>
+                <path d="M40 120 H160 V181 Q100 188 40 181 Z" fill={SHIRT} />
+                <path d="M128 120 Q150 150 140 181 H160 V120 Z M72 120 Q50 150 60 181 H40 V120 Z" fill={SHIRT_SHADE} />
+                <path d="M40 181 Q100 188 160 181" fill="none" stroke={INK} strokeWidth="3" />
+                <path d="M44 177 Q100 184 156 177" fill="none" stroke={SHIRT_SHADE} strokeWidth="2" />
+              </g>
+              <path d="M80 137 Q100 150 120 137" fill="none" stroke={SHIRT_SHADE} strokeWidth="5" strokeLinecap="round" />
+              <image href={SHIRT_LOGO} x="85" y="148" width="30" height="30" preserveAspectRatio="xMidYMid meet" />
+              <path d="M72 170 q5 -3 9 1 M121 172 q4 -4 9 -1" fill="none" stroke={SHIRT_SHADE} strokeWidth="2" strokeLinecap="round" />
+              <ellipse cx="100" cy="158" rx="48" ry="32" fill="none" stroke={INK} strokeWidth="4" />
             </g>
+          ) : (
+            <ellipse cx="100" cy="164" rx="26" ry="18" fill="#FFE3B8" />
           )}
           <ellipse cx="78" cy="186" rx="15" ry="8" fill={FUR} stroke={INK} strokeWidth="4" />
           <ellipse cx="122" cy="186" rx="15" ry="8" fill={FUR} stroke={INK} strokeWidth="4" />
-          {!armLeft && <ellipse cx="64" cy="164" rx="11" ry="10" fill={FUR} stroke={INK} strokeWidth="4" />}
-          {!armRight && <ellipse cx="136" cy="164" rx="11" ry="10" fill={FUR} stroke={INK} strokeWidth="4" />}
+          {badge && !armLeft && <path d="M54 146 Q50 158 56 166 L70 160 Q66 150 70 142 Z" fill={SHIRT} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />}
+          {badge && !armRight && <path d="M146 146 Q150 158 144 166 L130 160 Q134 150 130 142 Z" fill={SHIRT} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />}
+          {!armLeft && <ellipse cx="64" cy="168" rx="11" ry="10" fill={FUR} stroke={INK} strokeWidth="4" />}
+          {!armRight && <ellipse cx="136" cy="168" rx="11" ry="10" fill={FUR} stroke={INK} strokeWidth="4" />}
           {armLeft && (
             <g>
               <path d="M66 150 L36 106" stroke={INK} strokeWidth="24" strokeLinecap="round" />
               <path d="M66 150 L36 106" stroke={FUR} strokeWidth="16" strokeLinecap="round" />
+              {badge && (
+                <>
+                  <path d="M68 152 L57 136" stroke={INK} strokeWidth="27" strokeLinecap="round" />
+                  <path d="M68 152 L57 136" stroke={SHIRT} strokeWidth="20" strokeLinecap="round" />
+                </>
+              )}
             </g>
           )}
           {armRight && (
             <g className={mood === "wave" ? "px-wave" : undefined}>
               <path d="M134 150 L164 106" stroke={INK} strokeWidth="24" strokeLinecap="round" />
               <path d="M134 150 L164 106" stroke={FUR} strokeWidth="16" strokeLinecap="round" />
+              {badge && (
+                <>
+                  <path d="M132 152 L143 136" stroke={INK} strokeWidth="27" strokeLinecap="round" />
+                  <path d="M132 152 L143 136" stroke={SHIRT} strokeWidth="20" strokeLinecap="round" />
+                </>
+              )}
             </g>
           )}
           <polygon points="40,64 50,12 90,40" fill={FUR} stroke={INK} strokeWidth="4" strokeLinejoin="round" />

@@ -199,7 +199,7 @@ html[data-splash="out"] .splash { opacity: 0; pointer-events: none; }
 .splash-streak { position: absolute; width: 46%; height: 6px; border-radius: 6px; background: linear-gradient(90deg, rgba(73, 206, 234, 0), var(--ai) 70%, #ffffff); box-shadow: 0 0 24px var(--ai); transform: rotate(-38deg); transform-origin: right center; animation: streak 0.7s cubic-bezier(0.5, 0, 0.2, 1) forwards; }
 .splash-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(73, 206, 234, 0.45), transparent 55%); opacity: 0; animation: splashFlash 0.6s ease-out 0.62s forwards; }
 .splash-plate { background: #ffffff; border-radius: 28px; padding: 24px 36px; box-shadow: 0 14px 0 rgba(0, 0, 0, 0.28), 0 0 80px rgba(73, 206, 234, 0.35); transform: scale(0); animation: plateIn 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) 0.68s forwards; }
-.splash-plate img { display: block; width: min(560px, 70vw); height: auto; }
+.splash-plate img { display: block; width: min(420px, 70vw); height: auto; }
 .splash-rise { margin: 0; opacity: 0; animation: splashRise 0.45s ease-out forwards; }
 .splash-word { font-size: clamp(56px, 8vw, 96px); line-height: 0.9; text-shadow: 0 5px 0 #e6eaf8, 0 10px 0 #7f8bc2; animation-delay: 1.55s; }
 .splash-skip { position: absolute; bottom: 28px; margin: 0; }

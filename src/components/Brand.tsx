@@ -4,8 +4,8 @@
  * update LOGO_W / LOGO_H below to its pixel size.
  */
 export const LOGO_SRC = "/brand/skillx-logo.png";
-export const LOGO_W = 1300;
-export const LOGO_H = 428;
+export const LOGO_W = 282;
+export const LOGO_H = 87;
 export const BRAND_NAME = "NATTON SkillX Junior";
 
 /** The "Junior" letter colours, reused for the REALIFY wordmark. */

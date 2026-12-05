@@ -45,5 +45,7 @@ $$;
 alter table public.runs enable row level security;
 alter table public.scores enable row level security;
 revoke all on public.runs, public.scores from anon, authenticated;
+-- Newer Supabase projects don't grant table access to the API roles by default.
+grant select, insert, update, delete on public.runs, public.scores to service_role;
 revoke execute on function public.submit_score(text, text, integer) from public, anon, authenticated;
 grant execute on function public.submit_score(text, text, integer) to service_role;

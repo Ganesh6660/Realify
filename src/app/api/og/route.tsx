@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
             {logo && (
               <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#FFFFFF", borderRadius: 12, padding: "6px 14px" }}>
                 <span style={{ fontSize: 15, color: C.ground }}>a game by</span>
-                <img src={logo} alt="NATTON SkillX Junior" width={170} height={56} />
+                <img src={logo} alt="NATTON SkillX Junior" width={182} height={56} />
               </div>
             )}
           </div>

@@ -53,7 +53,7 @@ export default function Splash() {
     <div id="splash" className="splash" aria-hidden="true">
       <div className="splash-streak" />
       <div className="splash-flash" />
-      <div className="splash-plate"><img src={LOGO_SRC} alt={BRAND_NAME} width={560} height={Math.round((LOGO_H / LOGO_W) * 560)} /></div>
+      <div className="splash-plate"><img src={LOGO_SRC} alt={BRAND_NAME} width={420} height={Math.round((LOGO_H / LOGO_W) * 420)} /></div>
       <p className="m splash-rise" style={{ animationDelay: "1.25s" }}>presents</p>
       <Wordmark className="splash-rise splash-word" />
       <p className="m splash-skip">Tap or press any key to skip</p>

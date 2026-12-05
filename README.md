@@ -28,7 +28,7 @@ images/real/   ← real photos
 
 ## 2. Run it on your computer
 
-You need Node.js 20.9 or newer.
+You need Node.js 22 or newer (the Supabase library requires it).
 
 ```bash
 npm install

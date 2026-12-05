@@ -68,6 +68,8 @@ export default function Game() {
   const [phase, setPhase] = useState<Phase>("boot");
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
+  // On a shared device, the name screen offers "Play as <last player>" unless a new player asks to type a name.
+  const [newPlayer, setNewPlayer] = useState(false);
   const [round, setRound] = useState<Round | null>(null);
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(0);
@@ -122,11 +124,33 @@ export default function Game() {
     if (gained.length) grant(gained);
   }
 
+  /** Shows this player's own best streak and badges (several people can share one device). */
+  function loadPlayer(playerName: string) {
+    const data = local.player(playerName);
+    bestRef.current = data.best;
+    setBest(data.best);
+    earnedRef.current = data.badges;
+    setEarned(data.badges);
+  }
+
+  function changePlayer() {
+    clearTimers();
+    generation.current++;
+    setNameError("");
+    setNewPlayer(true);
+    // Don't show the previous player's best or badges to the new one.
+    bestRef.current = 0;
+    setBest(0);
+    earnedRef.current = [];
+    setEarned([]);
+    go("name");
+  }
+
   function grant(ids: BadgeId[]) {
     earnedRef.current = [...earnedRef.current, ...ids];
     setEarned(earnedRef.current);
     setFresh((list) => [...list, ...ids]);
-    local.setBadges(earnedRef.current);
+    local.setBadges(nameRef.current, earnedRef.current);
   }
 
   function startRound(next: Round) {
@@ -142,6 +166,7 @@ export default function Game() {
     clearTimers();
     const gen = ++generation.current;
     nameRef.current = playerName;
+    loadPlayer(playerName);
     runId.current = null;
     streakRef.current = 0;
     bestAtStart.current = bestRef.current;
@@ -186,6 +211,7 @@ export default function Game() {
       const err = problem as ApiError;
       if (err.status === 400) {
         setNameError(err.message);
+        setNewPlayer(true);
         go("name");
       } else {
         setError(err.message);
@@ -225,7 +251,7 @@ export default function Game() {
     if (newStreak > bestRef.current) {
       bestRef.current = newStreak;
       setBest(newStreak);
-      local.setBest(newStreak);
+      local.setBest(nameRef.current, newStreak);
     }
 
     if (reply.result === "correct") {
@@ -277,23 +303,20 @@ export default function Game() {
     }
   }
 
-  // First load: read saved data, then start straight away if we know the player.
+  // First load: read saved data, then ask who's playing. The device may be shared,
+  // so a remembered name is offered ("Play as …"), never used without asking.
   useEffect(() => {
     const saved = local.name();
-    bestRef.current = local.best();
-    setBest(bestRef.current);
-    earnedRef.current = local.badges();
-    setEarned(earnedRef.current);
     const isMuted = local.muted();
     setMuted(isMuted);
     setSoundMuted(isMuted);
     if (saved) {
       nameRef.current = saved;
       setName(saved);
-      void begin(saved, false);
-    } else {
-      go("name");
+      loadPlayer(saved);
     }
+    setNewPlayer(!saved);
+    go("name");
     return () => {
       generation.current++;
       clearTimers();
@@ -392,6 +415,29 @@ export default function Game() {
 
       {phase === "name" ? (
         <main className="wrap" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", paddingBottom: 64 }}>
+          {name && !newPlayer ? (
+            <div className="name-card">
+              <div className="pixel-row">
+                <Pixel mood="wave" size={130} />
+                <Speech>Who’s playing today?</Speech>
+              </div>
+              <h1 className="d" style={{ margin: 0, fontSize: "clamp(48px, 7vw, 84px)", overflowWrap: "anywhere" }}>
+                Is it <span className="c-sky">{name}</span>?
+              </h1>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "var(--muted)" }}>
+                {best > 0 ? `${name}’s best on this device: ${best}. ` : ""}Not {name}? Pick New player so your score goes under your own name.
+              </p>
+              <div className="actions">
+                <button type="button" className="cb" autoFocus onClick={() => void begin(name, false)}>
+                  PLAY AS {name.toUpperCase()} <span className="k">Enter</span>
+                </button>
+                <button type="button" className="cb cb-sky" onClick={changePlayer}>
+                  NEW PLAYER
+                </button>
+                <Link href="/" className="m c-sky">Back</Link>
+              </div>
+            </div>
+          ) : (
           <form
             className="name-card"
             onSubmit={(event) => {
@@ -414,7 +460,7 @@ export default function Game() {
               <input
                 className="name-input"
                 name="nickname"
-                defaultValue={name}
+                defaultValue=""
                 minLength={2}
                 maxLength={20}
                 required
@@ -425,15 +471,31 @@ export default function Game() {
             </label>
             <p className="error" role="alert">{nameError}</p>
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "var(--muted)" }}>
-              Shown on the leaderboard if you reach the top 10. 2–20 characters, keep it friendly. We’ll remember it on this device.
+              Shown on the leaderboard if you reach the top 10. 2–20 characters, keep it friendly. Using the same name again brings back your best score on this device.
             </p>
             <div className="actions">
               <button type="submit" className="cb">
                 START <span className="k">Enter</span>
               </button>
-              <Link href="/" className="m c-sky">Back</Link>
+              {name ? (
+                <button
+                  type="button"
+                  className="btn-small"
+                  onClick={() => {
+                    setNameError("");
+                    nameRef.current = name;
+                    loadPlayer(name);
+                    setNewPlayer(false);
+                  }}
+                >
+                  Play as {name} instead
+                </button>
+              ) : (
+                <Link href="/" className="m c-sky">Back</Link>
+              )}
             </div>
           </form>
+          )}
         </main>
       ) : (
         <main className="wrap game-grid">
@@ -634,7 +696,7 @@ export default function Game() {
                   SHARE
                 </button>
                 <Link href="/leaderboard" className="m c-sky">Leaderboard</Link>
-                <button type="button" className="btn-small" onClick={() => go("name")}>Change name</button>
+                <button type="button" className="btn-small" onClick={changePlayer}>New player</button>
               </div>
               {toast && <p className="m c-green" role="status" style={{ margin: 0, wordBreak: "break-all" }}>{toast}</p>}
             </div>
