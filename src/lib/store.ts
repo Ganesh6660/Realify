@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { computeImageStats, computeStats, type AdminStats, type ImageStat } from "./admin-stats";
 import type { EndReason } from "./rules";
 import { supabaseAdmin } from "./supabase";
 
@@ -14,6 +15,7 @@ export type Run = {
   /** Time spent on correctly answered images so far (ms). Breaks leaderboard ties. */
   elapsedMs: number;
   status: "playing" | EndReason;
+  createdAt: number; // epoch ms
 };
 
 /** `ms` is the total answer time of the best run; null for scores saved before times were recorded. */
@@ -31,8 +33,24 @@ export interface Store {
   topScores(limit: number): Promise<ScoreRow[]>;
   /** How many leaderboard entries beat this streak outright. */
   countAbove(streak: number): Promise<number>;
-  deleteScore(id: number): Promise<void>;
+  deleteScores(ids: number[]): Promise<void>;
+  /** Empties the leaderboard. Games played (runs) are kept for the stats. */
+  resetScores(): Promise<void>;
   gamesPlayed(): Promise<number>;
+  stats(now?: number): Promise<AdminStats>;
+  imageStats(): Promise<Map<string, ImageStat>>;
+  /** `key` is from blockKey(). */
+  isBlocked(key: string): Promise<boolean>;
+  blockName(key: string, nickname: string): Promise<void>;
+  unblockName(key: string): Promise<void>;
+  blockedNames(): Promise<BlockedName[]>;
+}
+
+export type BlockedName = { key: string; nickname: string; blockedAt: string };
+
+/** Blocked names match ignoring case, spaces, dots, dashes and underscores. */
+export function blockKey(nickname: string) {
+  return nickname.normalize("NFKC").toLowerCase().replace(/[\s._-]+/g, "");
 }
 
 // ---------- Supabase (production) ----------
@@ -57,6 +75,7 @@ class SupabaseStore implements Store {
         deadline: new Date(run.deadline).toISOString(),
         elapsed_ms: run.elapsedMs,
         status: run.status,
+        created_at: new Date(run.createdAt).toISOString(),
       }),
     );
   }
@@ -74,6 +93,7 @@ class SupabaseStore implements Store {
       deadline: Date.parse(data.deadline),
       elapsedMs: data.elapsed_ms ?? 0,
       status: data.status,
+      createdAt: Date.parse(data.created_at),
     };
   }
 
@@ -131,13 +151,47 @@ class SupabaseStore implements Store {
     return count ?? 0;
   }
 
-  async deleteScore(id: number) {
-    this.check(await this.db.from("scores").delete().eq("id", id));
+  async deleteScores(ids: number[]) {
+    if (ids.length) this.check(await this.db.from("scores").delete().in("id", ids));
+  }
+
+  async resetScores() {
+    this.check(await this.db.from("scores").delete().gt("id", 0));
   }
 
   async gamesPlayed() {
     const { count } = this.check(await this.db.from("runs").select("id", { count: "exact", head: true }));
     return count ?? 0;
+  }
+
+  async stats() {
+    const { data } = this.check(await this.db.rpc("admin_stats"));
+    const stats = data as AdminStats;
+    return { ...stats, avgStreak: stats.avgStreak == null ? null : Number(stats.avgStreak), perDay: stats.perDay ?? [] };
+  }
+
+  async imageStats() {
+    const { data } = this.check(await this.db.rpc("image_stats"));
+    const rows = (data ?? []) as { image_id: string; shown: number; correct: number }[];
+    return new Map(rows.map((row) => [row.image_id, { shown: Number(row.shown), correct: Number(row.correct) }]));
+  }
+
+  async isBlocked(key: string) {
+    const { count } = this.check(await this.db.from("blocked_names").select("name_key", { count: "exact", head: true }).eq("name_key", key));
+    return (count ?? 0) > 0;
+  }
+
+  async blockName(key: string, nickname: string) {
+    this.check(await this.db.from("blocked_names").upsert({ name_key: key, nickname }));
+  }
+
+  async unblockName(key: string) {
+    this.check(await this.db.from("blocked_names").delete().eq("name_key", key));
+  }
+
+  async blockedNames() {
+    const { data } = this.check(await this.db.from("blocked_names").select("name_key, nickname, created_at").order("created_at", { ascending: false }));
+    return (data ?? []).map((row) => ({ key: row.name_key, nickname: row.nickname, blockedAt: row.created_at }));
   }
 }
 
@@ -181,11 +235,34 @@ class MemoryStore implements Store {
   async countAbove(streak: number) {
     return [...this.scores.values()].filter((row) => row.best > streak).length;
   }
-  async deleteScore(id: number) {
-    for (const [key, row] of this.scores) if (row.id === id) this.scores.delete(key);
+  blocked = new Map<string, BlockedName>();
+
+  async deleteScores(ids: number[]) {
+    for (const [key, row] of this.scores) if (ids.includes(row.id)) this.scores.delete(key);
+  }
+  async resetScores() {
+    this.scores.clear();
   }
   async gamesPlayed() {
     return this.runs.size;
+  }
+  async stats(now = Date.now()) {
+    return computeStats([...this.runs.values()], now);
+  }
+  async imageStats() {
+    return computeImageStats([...this.runs.values()]);
+  }
+  async isBlocked(key: string) {
+    return this.blocked.has(key);
+  }
+  async blockName(key: string, nickname: string) {
+    this.blocked.set(key, { key, nickname, blockedAt: new Date().toISOString() });
+  }
+  async unblockName(key: string) {
+    this.blocked.delete(key);
+  }
+  async blockedNames() {
+    return [...this.blocked.values()].sort((a, b) => b.blockedAt.localeCompare(a.blockedAt));
   }
 }
 

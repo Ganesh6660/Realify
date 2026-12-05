@@ -61,12 +61,77 @@ create table if not exists public.images (
   created_at timestamptz not null default now()
 );
 
+-- Nicknames the admin has blocked. name_key is the name lowercased with spaces,
+-- dots, dashes and underscores removed, so "L.u c-ky" matches "lucky".
+create table if not exists public.blocked_names (
+  name_key   text primary key,
+  nickname   text not null,
+  created_at timestamptz not null default now()
+);
+
+-- For the admin dashboard: how often each picture was shown and answered right.
+-- A finished run got its first `streak` pictures right; on 'wrong' or 'timeout'
+-- the next picture is the one it missed. Unfinished runs are ignored.
+create or replace function public.image_stats()
+returns table (image_id text, shown bigint, correct bigint)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.id, count(*), count(*) filter (where o.n <= r.streak)
+  from public.runs r
+  cross join lateral unnest(r.order_ids) with ordinality as o(id, n)
+  where r.status <> 'playing'
+    and o.n <= r.streak + case when r.status in ('wrong', 'timeout') then 1 else 0 end
+  group by o.id;
+$$;
+
+-- For the admin dashboard: games and players today / last 7 days / all time
+-- (days in India time), score milestones and games per day for the last 14 days.
+create or replace function public.admin_stats()
+returns json
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with t as (select (now() at time zone 'Asia/Kolkata')::date as d),
+  r as (
+    select nickname_key, streak, status, (created_at at time zone 'Asia/Kolkata')::date as day
+    from public.runs
+  )
+  select json_build_object(
+    'gamesToday',   count(r.nickname_key) filter (where r.day = t.d),
+    'gamesWeek',    count(r.nickname_key) filter (where r.day > t.d - 7),
+    'gamesAll',     count(r.nickname_key),
+    'playersToday', count(distinct r.nickname_key) filter (where r.day = t.d),
+    'playersWeek',  count(distinct r.nickname_key) filter (where r.day > t.d - 7),
+    'playersAll',   count(distinct r.nickname_key),
+    'avgStreak',    round(avg(r.streak) filter (where r.status <> 'playing'), 1),
+    'reached5',     count(distinct r.nickname_key) filter (where r.streak >= 5),
+    'reached10',    count(distinct r.nickname_key) filter (where r.streak >= 10),
+    'perfect',      count(distinct r.nickname_key) filter (where r.status = 'win'),
+    'perDay', (
+      select json_agg(json_build_object('day', g.day, 'games', (select count(*) from r r2 where r2.day = g.day)) order by g.day)
+      from (select (t.d - k) as day from generate_series(0, 13) k) g
+    )
+  )
+  from t left join r on true
+  group by t.d;
+$$;
+
 -- Lock everything down: only the server (service_role key) may read or write.
 alter table public.runs enable row level security;
 alter table public.scores enable row level security;
 alter table public.images enable row level security;
-revoke all on public.runs, public.scores, public.images from anon, authenticated;
+alter table public.blocked_names enable row level security;
+revoke all on public.runs, public.scores, public.images, public.blocked_names from anon, authenticated;
 -- Newer Supabase projects don't grant table access to the API roles by default.
-grant select, insert, update, delete on public.runs, public.scores, public.images to service_role;
+grant select, insert, update, delete on public.runs, public.scores, public.images, public.blocked_names to service_role;
 revoke execute on function public.submit_score(text, text, integer, integer) from public, anon, authenticated;
 grant execute on function public.submit_score(text, text, integer, integer) to service_role;
+revoke execute on function public.image_stats() from public, anon, authenticated;
+revoke execute on function public.admin_stats() from public, anon, authenticated;
+grant execute on function public.image_stats() to service_role;
+grant execute on function public.admin_stats() to service_role;

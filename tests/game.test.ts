@@ -3,7 +3,8 @@ import { answerRound, startGame } from "@/lib/game";
 import { setImagesForTest, type GameImage } from "@/lib/images";
 import { checkNickname } from "@/lib/nickname";
 import { rankFor } from "@/lib/rules";
-import { installMemoryStore } from "@/lib/store";
+import { computeImageStats, computeStats, istDay, type RunSummary } from "@/lib/admin-stats";
+import { blockKey, installMemoryStore } from "@/lib/store";
 
 const IMAGES: GameImage[] = [
   { id: "a000000000000001", label: "ai", w: 100, h: 80 },
@@ -162,5 +163,79 @@ describe("a game", () => {
   it("says 'coming soon' when one folder is empty", async () => {
     setImagesForTest(IMAGES.filter((image) => image.label === "ai"));
     expect(await startGame("Rohan")).toMatchObject({ ok: false, status: 503 });
+  });
+});
+
+describe("admin", () => {
+  it("blocks names and their look-alikes", async () => {
+    await store.blockName(blockKey("Lucky"), "Lucky");
+    expect(await startGame("l.u c-k_Y")).toMatchObject({ ok: false, status: 400, error: expect.stringMatching(/isn't available/) });
+    expect((await startGame("Lucky2")).ok).toBe(true);
+    await store.unblockName(blockKey("lucky"));
+    expect((await startGame("Lucky")).ok).toBe(true);
+  });
+
+  it("removes several entries and resets the leaderboard", async () => {
+    await store.submitScore("a", "A", 3, 1000);
+    await store.submitScore("b", "B", 2, 1000);
+    await store.submitScore("c", "C", 1, 1000);
+    const [a, , c] = await store.topScores(10);
+    await store.deleteScores([a.id, c.id]);
+    expect((await store.topScores(10)).map((row) => row.nickname)).toEqual(["B"]);
+    await store.resetScores();
+    expect(await store.topScores(10)).toEqual([]);
+  });
+
+  it("counts games, players and milestones by India day", () => {
+    const now = Date.parse("2026-12-05T12:00:00Z"); // 17:30 in India
+    const run = (key: string, streak: number, status: RunSummary["status"], hoursAgo: number): RunSummary => ({
+      nicknameKey: key,
+      orderIds: [],
+      streak,
+      status,
+      createdAt: now - hoursAgo * 3600_000,
+    });
+    const stats = computeStats(
+      [
+        run("asha", 12, "wrong", 1),
+        run("asha", 13, "win", 2),
+        run("dev", 5, "timeout", 3),
+        run("dev", 0, "playing", 4), // unfinished: counts as a game, not in the average
+        run("kiran", 2, "wrong", 30), // yesterday
+        run("old", 1, "wrong", 24 * 10), // 10 days ago
+      ],
+      now,
+    );
+    expect(stats).toMatchObject({
+      gamesToday: 4,
+      gamesWeek: 5,
+      gamesAll: 6,
+      playersToday: 2,
+      playersWeek: 3,
+      playersAll: 4,
+      avgStreak: 6.6,
+      reached5: 2,
+      reached10: 1,
+      perfect: 1,
+    });
+    expect(stats.perDay).toHaveLength(14);
+    expect(stats.perDay.at(-1)).toEqual({ day: "2026-12-05", games: 4 });
+    expect(stats.perDay.at(-2)).toEqual({ day: "2026-12-04", games: 1 });
+    expect(istDay(Date.parse("2026-12-05T19:00:00Z"))).toBe("2026-12-06"); // 00:30 in India
+  });
+
+  it("works out how often each picture is answered right", () => {
+    const base = { nicknameKey: "x", createdAt: 0 };
+    const stats = computeImageStats([
+      { ...base, orderIds: ["p1", "p2", "p3"], streak: 1, status: "wrong" }, // p1 right, p2 missed
+      { ...base, orderIds: ["p2", "p1", "p3"], streak: 3, status: "win" }, // all right
+      { ...base, orderIds: ["p3", "p1", "p2"], streak: 0, status: "timeout" }, // p3 missed
+      { ...base, orderIds: ["p1", "p2", "p3"], streak: 2, status: "playing" }, // ignored
+    ]);
+    expect(Object.fromEntries(stats)).toEqual({
+      p1: { shown: 2, correct: 2 },
+      p2: { shown: 2, correct: 1 },
+      p3: { shown: 2, correct: 1 },
+    });
   });
 });

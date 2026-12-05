@@ -47,6 +47,11 @@ export function imageUrl(id: string) {
   return !override && supabaseAdmin() ? `/img/${id}` : `/i/${id}.webp`;
 }
 
+/** Drops the cached list so the next request sees admin changes straight away (on this server). */
+export function forgetImages() {
+  cached = null;
+}
+
 /** For tests only. */
 export function setImagesForTest(list: GameImage[] | null) {
   override = list;

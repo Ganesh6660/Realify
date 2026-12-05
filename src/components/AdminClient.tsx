@@ -64,29 +64,3 @@ export function SignOut() {
     </button>
   );
 }
-
-export function RemoveScore({ id, nickname }: { id: number; nickname: string }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  return (
-    <button
-      type="button"
-      className="btn-small"
-      disabled={busy}
-      onClick={async () => {
-        if (!window.confirm(`Remove "${nickname}" from the leaderboard?`)) return;
-        setBusy(true);
-        try {
-          await call(`/api/admin/scores/${id}`, "DELETE");
-          router.refresh();
-        } catch (problem) {
-          window.alert((problem as Error).message);
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      {busy ? "REMOVING…" : "REMOVE"}
-    </button>
-  );
-}

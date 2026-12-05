@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { getImages, imageUrl, type GameImage } from "./images";
 import { checkNickname } from "./nickname";
 import { BANNER_PAUSE_MS, HIT_PAUSE_MS, MILESTONES, ROUND_SECONDS, type EndReason } from "./rules";
-import { getStore, type Run } from "./store";
+import { blockKey, getStore, type Run } from "./store";
 
 // The browser shows a 10 s clock. The server allows extra slack for the
 // 3-2-1 intro, animations, image loading and network delay, so honest players
@@ -45,6 +45,9 @@ function hasBothKinds(images: GameImage[]) {
 export async function startGame(nicknameInput: unknown, now = Date.now()): Promise<StartResult> {
   const name = checkNickname(nicknameInput);
   if (!name.ok) return { ok: false, status: 400, error: name.error };
+  if (await getStore().isBlocked(blockKey(name.nickname))) {
+    return { ok: false, status: 400, error: "That name isn't available. Please choose another." };
+  }
   const images = await getImages();
   if (!hasBothKinds(images)) return { ok: false, status: 503, error: "New images are coming soon. Check back shortly!" };
 
@@ -58,6 +61,7 @@ export async function startGame(nicknameInput: unknown, now = Date.now()): Promi
     deadline: now + COUNTDOWN_MS + ROUND_SECONDS * 1000 + SLACK_MS,
     elapsedMs: 0,
     status: "playing",
+    createdAt: now,
   };
   await getStore().createRun(run);
   return { ok: true, runId: run.id, nickname: run.nickname, round: roundFor(run, 0, images) };
