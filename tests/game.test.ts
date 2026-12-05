@@ -44,10 +44,10 @@ describe("nicknames", () => {
   });
 
   it("allows real names that contain a rude word by chance", () => {
-    for (const name of ["Anusha", "Anushka", "Dhanush", "Anusuya", "Harshit", "Harshitha", "Akshit", "Dikshit", "Kshitij", "Shital", "Shitanshu", "Shithil", "Fagun"]) {
+    for (const name of ["Anusha", "Anushka", "Dhanush", "Anusuya", "Harshit", "Harshitha", "Akshit", "Dikshit", "Kshitij", "Shital", "Shitanshu", "Shithil", "Fagun", "Sanal", "Sanaliya", "Kanal", "Pannalal", "Shivanal", "Pornima", "Dickson", "Hentaiya", "Turdu"]) {
       expect(checkNickname(name)).toMatchObject({ ok: true });
     }
-    for (const word of ["anus", "shit", "bullshit", "shithead", "fag", "a n u s"]) {
+    for (const word of ["anus", "shit", "bullshit", "shithead", "fag", "a n u s", "anal", "porn", "dick", "hentai", "turd"]) {
       expect(checkNickname(word).ok).toBe(false);
     }
   });

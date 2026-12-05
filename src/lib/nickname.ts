@@ -13,6 +13,14 @@ const NAME_PARTS_ALLOWED = [
   "shitan", // Shitanshu
   "shithil",
   "fagun",
+  "sanal", // Sanal, Sanaliya
+  "kanal",
+  "pannalal",
+  "shivanal",
+  "pornima",
+  "dickson",
+  "hentaiya",
+  "turdu",
 ];
 
 const dataset = englishDataset.build();
