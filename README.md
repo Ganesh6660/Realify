@@ -6,25 +6,33 @@ Built with Next.js, with Supabase for the leaderboard, and hosted on Vercel.
 
 ## 1. Add your images
 
-Put the pictures in these two folders:
+Put the pictures in these two folders on your computer:
 
 ```
 images/ai/     ← AI-generated pictures
 images/real/   ← real photos
 ```
 
+Then upload them to Supabase (set up Supabase first, see section 3):
+
+```bash
+npm run images:upload             # adds new pictures
+npm run images:upload -- --prune  # also removes pictures you deleted from the folders
+```
+
 - Accepted formats: JPG, PNG, WebP, AVIF, GIF and TIFF. Any file name is fine.
-- On every `npm run dev` and `npm run build`, the images are:
+- Before uploading, each picture is:
   - converted to WebP;
   - shrunk to at most 1600×1200;
   - stripped of metadata (EXIF, camera and AI-tool info);
   - renamed to a random-looking id.
 
   This means players can't work out the answer from the file name, the size or the metadata.
-- Which image is which is checked **on the server only**. The browser never receives the answer.
-- The game needs at least one image in each folder. Until then it shows "New images are coming soon".
-
-> Adding or removing images means a new deploy: commit the images and push.
+- The pictures go to a **private** Supabase Storage bucket (`game-images`) and the answers to the `images` table. Players get pictures through the site at `/img/<id>`, and the browser never receives the answer.
+- **The picture folders are never committed to Git** (they're in `.gitignore`), because the folder names are the answers and the repository is public. Keep your originals safe yourself.
+- The live site picks up uploads within about a minute. No redeploy needed.
+- The game needs at least one image of each kind. Until then it shows "New images are coming soon".
+- Without Supabase (local testing only), `npm run dev` uses the pictures straight from the folders.
 
 ## 2. Run it on your computer
 

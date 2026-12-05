@@ -10,6 +10,13 @@ next-env.d.ts
 .env.*.local
 .vercel
 
+# Raw game pictures: the folder names are the answers, so they never go in Git.
+# Upload them to Supabase with `npm run images:upload`.
+images/ai/*
+images/real/*
+!images/ai/.gitkeep
+!images/real/.gitkeep
+
 # Generated from images/ at build time
 public/i/
 src/generated/

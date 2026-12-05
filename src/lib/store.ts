@@ -1,6 +1,7 @@
 import "server-only";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EndReason } from "./rules";
+import { supabaseAdmin } from "./supabase";
 
 export type Run = {
   id: string;
@@ -198,10 +199,9 @@ const globalStore = globalThis as unknown as { __realifyMemoryStore?: Store };
 export function getStore(): Store {
   if (globalStore.__realifyMemoryStore) return globalStore.__realifyMemoryStore;
   if (supabaseStore) return supabaseStore;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (url && key) {
-    supabaseStore = new SupabaseStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
+  const db = supabaseAdmin();
+  if (db) {
+    supabaseStore = new SupabaseStore(db);
     return supabaseStore;
   }
   if (process.env.NODE_ENV === "production" && !process.env.REALIFY_ALLOW_MEMORY_STORE) {

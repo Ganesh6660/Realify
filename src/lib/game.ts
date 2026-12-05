@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt, randomUUID } from "node:crypto";
-import { getImages, imageUrl } from "./images";
+import { getImages, imageUrl, type GameImage } from "./images";
 import { checkNickname } from "./nickname";
 import { BANNER_PAUSE_MS, HIT_PAUSE_MS, MILESTONES, ROUND_SECONDS, type EndReason } from "./rules";
 import { getStore, type Run } from "./store";
@@ -31,28 +31,28 @@ function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
-function roundFor(run: Pick<Run, "orderIds">, position: number): RoundInfo {
-  const byId = new Map(getImages().map((image) => [image.id, image]));
+function roundFor(run: Pick<Run, "orderIds">, position: number, images: GameImage[]): RoundInfo {
+  const byId = new Map(images.map((image) => [image.id, image]));
   const image = byId.get(run.orderIds[position]);
   if (!image) throw new Error("An image in this game is no longer available.");
   return { index: position, total: run.orderIds.length, image: imageUrl(image.id), w: image.w, h: image.h };
 }
 
-export function gameAvailable() {
-  const images = getImages();
+function hasBothKinds(images: GameImage[]) {
   return images.some((image) => image.label === "ai") && images.some((image) => image.label === "real");
 }
 
 export async function startGame(nicknameInput: unknown, now = Date.now()): Promise<StartResult> {
   const name = checkNickname(nicknameInput);
   if (!name.ok) return { ok: false, status: 400, error: name.error };
-  if (!gameAvailable()) return { ok: false, status: 503, error: "New images are coming soon. Check back shortly!" };
+  const images = await getImages();
+  if (!hasBothKinds(images)) return { ok: false, status: 503, error: "New images are coming soon. Check back shortly!" };
 
   const run: Run = {
     id: randomUUID(),
     nickname: name.nickname,
     nicknameKey: name.key,
-    orderIds: shuffle(getImages().map((image) => image.id)),
+    orderIds: shuffle(images.map((image) => image.id)),
     position: 0,
     streak: 0,
     deadline: now + COUNTDOWN_MS + ROUND_SECONDS * 1000 + SLACK_MS,
@@ -60,7 +60,7 @@ export async function startGame(nicknameInput: unknown, now = Date.now()): Promi
     status: "playing",
   };
   await getStore().createRun(run);
-  return { ok: true, runId: run.id, nickname: run.nickname, round: roundFor(run, 0) };
+  return { ok: true, runId: run.id, nickname: run.nickname, round: roundFor(run, 0, images) };
 }
 
 /**
@@ -101,7 +101,8 @@ export async function answerRound(runId: unknown, choice: unknown, now = Date.no
   // Only correctly answered images count towards the run's time.
   if (choice === "timeout" || now > run.deadline) return finish(run, "timeout", run.streak, run.elapsedMs);
 
-  const image = getImages().find((item) => item.id === run.orderIds[run.position]);
+  const images = await getImages();
+  const image = images.find((item) => item.id === run.orderIds[run.position]);
   if (!image) return finish(run, "wrong", run.streak, run.elapsedMs);
   if (choice !== image.label) return finish(run, "wrong", run.streak, run.elapsedMs);
 
@@ -114,5 +115,5 @@ export async function answerRound(runId: unknown, choice: unknown, now = Date.no
   if (!(await getStore().advanceRun(run.id, run.position, streak, deadline, elapsedMs))) {
     return { ok: false, status: 409, error: "That answer was already counted." };
   }
-  return { ok: true, result: "correct", streak, round: roundFor(run, run.position + 1) };
+  return { ok: true, result: "correct", streak, round: roundFor(run, run.position + 1, images) };
 }

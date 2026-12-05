@@ -50,11 +50,23 @@ as $$
        or (public.scores.best = excluded.best and coalesce(public.scores.best_ms, 2147483647) > excluded.best_ms);
 $$;
 
+-- The game pictures and their answers. Filled by `npm run images:upload`, which
+-- also puts the picture files in the private storage bucket "game-images".
+-- Keeping them here (not in Git) means the answers never appear in the repository.
+create table if not exists public.images (
+  id         text primary key check (id ~ '^[0-9a-f]{16}$'),
+  label      text not null check (label in ('ai', 'real')),
+  w          integer not null check (w > 0),
+  h          integer not null check (h > 0),
+  created_at timestamptz not null default now()
+);
+
 -- Lock everything down: only the server (service_role key) may read or write.
 alter table public.runs enable row level security;
 alter table public.scores enable row level security;
-revoke all on public.runs, public.scores from anon, authenticated;
+alter table public.images enable row level security;
+revoke all on public.runs, public.scores, public.images from anon, authenticated;
 -- Newer Supabase projects don't grant table access to the API roles by default.
-grant select, insert, update, delete on public.runs, public.scores to service_role;
+grant select, insert, update, delete on public.runs, public.scores, public.images to service_role;
 revoke execute on function public.submit_score(text, text, integer, integer) from public, anon, authenticated;
 grant execute on function public.submit_score(text, text, integer, integer) to service_role;

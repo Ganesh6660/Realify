@@ -23,7 +23,7 @@ export default async function AdminPage() {
 
   const store = getStore();
   const [rows, games] = await Promise.all([store.topScores(50), store.gamesPlayed()]);
-  const images = getImages();
+  const images = await getImages();
   const ai = images.filter((image) => image.label === "ai").length;
   const real = images.length - ai;
 
