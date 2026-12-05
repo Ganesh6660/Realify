@@ -188,28 +188,33 @@ class MemoryStore implements Store {
   }
 }
 
-const globalStore = globalThis as unknown as { __realifyStore?: Store };
+// The Supabase store is kept per module load, so when the code changes in
+// development the new code gets a fresh store (an old instance would keep
+// calling the database the old way). The in-memory store lives on globalThis
+// so its scores survive those reloads.
+let supabaseStore: Store | undefined;
+const globalStore = globalThis as unknown as { __realifyMemoryStore?: Store };
 
 export function getStore(): Store {
-  if (globalStore.__realifyStore) return globalStore.__realifyStore;
+  if (globalStore.__realifyMemoryStore) return globalStore.__realifyMemoryStore;
+  if (supabaseStore) return supabaseStore;
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (url && key) {
-    globalStore.__realifyStore = new SupabaseStore(
-      createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }),
-    );
-  } else if (process.env.NODE_ENV === "production" && !process.env.REALIFY_ALLOW_MEMORY_STORE) {
-    throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in production.");
-  } else {
-    console.warn("Realify: Supabase is not configured; using a temporary in-memory leaderboard.");
-    globalStore.__realifyStore = new MemoryStore();
+    supabaseStore = new SupabaseStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
+    return supabaseStore;
   }
-  return globalStore.__realifyStore;
+  if (process.env.NODE_ENV === "production" && !process.env.REALIFY_ALLOW_MEMORY_STORE) {
+    throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in production.");
+  }
+  console.warn("Realify: Supabase is not configured; using a temporary in-memory leaderboard.");
+  globalStore.__realifyMemoryStore = new MemoryStore();
+  return globalStore.__realifyMemoryStore;
 }
 
 /** For tests. */
 export function installMemoryStore(): MemoryStore {
   const store = new MemoryStore();
-  globalStore.__realifyStore = store;
+  globalStore.__realifyMemoryStore = store;
   return store;
 }
