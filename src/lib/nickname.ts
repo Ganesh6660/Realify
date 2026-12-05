@@ -1,6 +1,26 @@
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
 
-const matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
+// Common Indian names that contain an English rude word by chance ("Anusha" has
+// "anus", "Harshit" has "shit"). A word found inside one of these parts is
+// ignored; on its own the word is still refused. Add more here if a real name
+// is turned down.
+const NAME_PARTS_ALLOWED = [
+  "anush", // Anusha, Anushka, Anushree, Dhanush, Kanusha
+  "anusuya",
+  "rshit", // Harshit, Harshita, Harshitha
+  "kshit", // Akshit, Dikshit, Kshitij, Rakshit, Dakshita
+  "shital",
+  "shitan", // Shitanshu
+  "shithil",
+  "fagun",
+];
+
+const dataset = englishDataset.build();
+const matcher = new RegExpMatcher({
+  ...dataset,
+  whitelistedTerms: [...(dataset.whitelistedTerms ?? []), ...NAME_PARTS_ALLOWED],
+  ...englishRecommendedTransformers,
+});
 
 // Words blocked anywhere inside a name (lowercase). Add Hindi, Kannada or local slang here.
 const EXTRA_BLOCKED: string[] = [];

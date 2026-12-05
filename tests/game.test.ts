@@ -42,6 +42,15 @@ describe("nicknames", () => {
     expect(checkNickname("Admin").ok).toBe(false);
     expect(checkNickname(42).ok).toBe(false);
   });
+
+  it("allows real names that contain a rude word by chance", () => {
+    for (const name of ["Anusha", "Anushka", "Dhanush", "Anusuya", "Harshit", "Harshitha", "Akshit", "Dikshit", "Kshitij", "Shital", "Shitanshu", "Shithil", "Fagun"]) {
+      expect(checkNickname(name)).toMatchObject({ ok: true });
+    }
+    for (const word of ["anus", "shit", "bullshit", "shithead", "fag", "a n u s"]) {
+      expect(checkNickname(word).ok).toBe(false);
+    }
+  });
 });
 
 describe("ranks", () => {
